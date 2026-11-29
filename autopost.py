@@ -1,18 +1,13 @@
 # Hár kúni 1 Reel jasap Instagram ga qoyadı. Isletiw: python autopost.py
-import os, sys, json, time, shutil, subprocess, datetime, requests
+import os, sys, json, time, shutil, subprocess, requests
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 API = 'v25.0'
 UID = os.environ['IG_USER_ID']; TOKEN = os.environ['IG_TOKEN']
 H = {'Authorization': 'Bearer ' + TOKEN}
 
 names = [n.strip() for n in open('names.txt', encoding='utf-8') if n.strip()]
-START = os.environ.get('START_DATE')  # YYYY-MM-DD: birinshi kún (GitHub ushın)
-if START:
-    i = (datetime.date.today() - datetime.date.fromisoformat(START)).days
-    if i < 0: sys.exit('Áele baslanbadı.')
-else:
-    state = json.load(open('state.json')) if os.path.exists('state.json') else {'i': 0}
-    i = state['i']
+state = json.load(open('state.json')) if os.path.exists('state.json') else {'i': 0}
+i = state['i']
 if i >= len(names):
     sys.exit('Hámme atlar qoyıldı.')
 name = names[i]
@@ -27,7 +22,7 @@ else:
     shutil.copy('silent.mp4', 'today.mp4')
 
 # 1) container jasaw (resumable)
-r = requests.post(f'https://graph.facebook.com/{API}/{UID}/media', headers=H,
+r = requests.post(f'https://graph.instagram.com/{API}/{UID}/media', headers=H,
                   data={'media_type': 'REELS', 'upload_type': 'resumable', 'caption': f'Sen ushın {name} 🌹'})
 r.raise_for_status(); cid = r.json()['id']
 # 2) videoni júklew
@@ -38,14 +33,14 @@ with open('today.mp4', 'rb') as f:
 u.raise_for_status()
 # 3) tayın bolǵanın kútiw
 for _ in range(60):
-    s = requests.get(f'https://graph.facebook.com/{API}/{cid}', params={'fields': 'status_code', 'access_token': TOKEN}).json()
+    s = requests.get(f'https://graph.instagram.com/{API}/{cid}', params={'fields': 'status_code', 'access_token': TOKEN}).json()
     print(s)
     if s.get('status_code') == 'FINISHED': break
     if s.get('status_code') == 'ERROR': sys.exit('Instagram qate berdi: ' + str(s))
     time.sleep(10)
 # 4) járiyalaw
-p = requests.post(f'https://graph.facebook.com/{API}/{UID}/media_publish', headers=H, data={'creation_id': cid})
+p = requests.post(f'https://graph.instagram.com/{API}/{UID}/media_publish', headers=H, data={'creation_id': cid})
 p.raise_for_status()
-if not START:
-    json.dump({'i': i + 1}, open('state.json', 'w'))
+state['i'] = i + 1
+json.dump(state, open('state.json', 'w'))
 print('Qoyıldı:', name, p.json())
