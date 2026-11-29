@@ -1,0 +1,21 @@
+name: daily-reel
+on:
+  schedule:
+    - cron: '0 13 * * *'   # hár kúni 13:00 UTC (= 18:00 Qaraqalpaqstan)
+  workflow_dispatch:
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get install -y ffmpeg
+      - run: pip install requests numpy opencv-python-headless pillow
+      - run: python autopost.py
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          START_DATE: ${{ vars.START_DATE }}
